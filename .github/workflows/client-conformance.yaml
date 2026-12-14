@@ -1,18 +1,10 @@
 name: Client Conformance Evidence
 on:
-  push:
-    branches: [development, main]
-  pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
-  merge_group:
+  workflow_call:
 permissions:
   contents: read
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 jobs:
   evidence:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:

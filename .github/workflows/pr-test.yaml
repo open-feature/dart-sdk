@@ -22,14 +22,6 @@ permissions:
 jobs:
   test:
     name: test (${{ matrix.package.name }}, ${{ matrix.os }}, Dart ${{ matrix.sdk }})
-    # The development push already validates the exact promotion SHA. Keep
-    # feature PR and merge-queue validation while avoiding duplicate runners.
-    if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.pull_request.draft == false &&
-       !(github.event.pull_request.base.ref == 'main' &&
-         github.event.pull_request.head.ref == 'development' &&
-         github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -81,13 +73,7 @@ jobs:
   stable-required:
     name: test (ubuntu-latest, stable)
     needs: test
-    if: >-
-      always() &&
-      (github.event_name != 'pull_request' ||
-       (github.event.pull_request.draft == false &&
-        !(github.event.pull_request.base.ref == 'main' &&
-          github.event.pull_request.head.ref == 'development' &&
-          github.event.pull_request.head.repo.full_name == github.repository)))
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Verify test matrix
@@ -106,12 +92,6 @@ jobs:
 
   minimum-dependencies:
     name: minimum dependencies (${{ matrix.package.name }})
-    if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.pull_request.draft == false &&
-       !(github.event.pull_request.base.ref == 'main' &&
-         github.event.pull_request.head.ref == 'development' &&
-         github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -154,3 +134,38 @@ jobs:
         if: matrix.package.name == 'client'
         working-directory: ${{ matrix.package.path }}
         run: dart test -p chrome test/web_compile_smoke.dart
+
+  parent-pipeline:
+    uses: ./.github/workflows/parent-pipeline.yml
+    secrets: inherit
+    permissions:
+      contents: read
+
+  client-conformance:
+    uses: ./.github/workflows/client-conformance.yaml
+    secrets: inherit
+    permissions:
+      contents: read
+
+  client-provider-contract:
+    uses: ./.github/workflows/client-provider-contract.yaml
+    secrets: inherit
+    permissions:
+      contents: read
+
+  server-conformance:
+    uses: ./.github/workflows/server-conformance.yaml
+    secrets: inherit
+    permissions:
+      contents: read
+
+  ci-gate:
+    name: CI Gate
+    if: always()
+    needs: [test, stable-required, minimum-dependencies, parent-pipeline, client-conformance, client-provider-contract, server-conformance]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: open-feature/.github/actions/ci-gate@ce08d12fe76df42671d9fe1c4ef973c6f9ca71ec # main
+        with:
+          needs-json: ${{ toJSON(needs) }}
