@@ -29,6 +29,17 @@ The [canonical provider receipts](client-provider-validation.md) and these
 platform receipts are separate gates. Final release acceptance must use the
 reviewed SDK candidate; earlier receipts remain useful historical evidence.
 
+### Flutter web WebAssembly proposal
+
+Start with the accepted Flutter web release target on Chrome, then exercise
+the same application and provider under both the JavaScript and WebAssembly
+builds. Record the backend actually selected by the browser because a Wasm
+build can fall back to JavaScript. The reported Datadog Chrome
+`dart2wasm` contract run is useful provider evidence. Flutter web acceptance
+requires launching the release application and running the consumer assertions.
+See the [platform proposals](sdk-platform-priorities.md) and
+[Flutter WebAssembly support](https://docs.flutter.dev/platform-integration/web/wasm).
+
 ## October 7 accepted scope and current package pair
 
 Brian confirmed the matrix and accepted hosted Windows Server 2025 when a
