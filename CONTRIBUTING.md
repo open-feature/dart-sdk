@@ -195,9 +195,37 @@ them to `main`.
 The normal change path is:
 
 1. Open a pull request from a short-lived branch into `development`.
-2. Complete automated checks and development QA.
-3. Promote the tested `development` commit to `main` through a pull request.
-4. Satisfy the `main` ruleset, including its required status checks and review.
+2. Complete automated checks and development QA. Ask an eligible reviewer other
+   than the author to approve the current changes, including for dependency
+   updates and PRs authored by Approvers or Maintainers. Confirm DCO and resolve
+   review discussions before merging. Apply this review practice on
+   `development` even when a repository ruleset does not enforce it there.
+3. Reconcile the current `main` changes with the integration branch before
+   proposing a promotion. Verify the exact source and target and rerun affected
+   checks when either changes.
+4. Submit the tested promotion to the `main` merge queue. Follow the live
+   [branch rules](https://github.com/open-feature/dart-sdk/rules) for approvals,
+   required checks and squash merging. Confirm that the approvals cover the
+   current changes.
+
+#### **PR checks and merge queue**
+
+On `main`, the [shared PR checks](https://github.com/open-feature/dart-sdk/blob/main/.github/workflows/pull-request.yml)
+validate PR metadata. The `pr-checks / PR Sanity Checks` job still reports its
+required result for `merge_group`. The separate
+[`CI Gate`](https://github.com/open-feature/dart-sdk/blob/main/.github/workflows/pr-test.yaml)
+aggregates the package test matrix, minimum-dependency, release configuration,
+and conformance jobs. `DCO` is also required. Check the source PR and merge
+queue results before relying on a promotion.
+
+The shared PR workflow replaced the standalone title lint on `main`.
+`development` still has its own workflow at the time of this update. Track
+branch parity in [issue #220](https://github.com/open-feature/dart-sdk/issues/220).
+The [proposal to require two approvals](https://github.com/open-feature/community/pull/597#issuecomment-7747434127)
+is a governance follow-up. Use the live branch rules for the enforced count.
+
+See [SDK platform and validation priorities](doc/sdk-platform-priorities.md)
+for the proposed Dart and Flutter acceptance work.
 
 #### **Unprotected Branches**
 - Feature and other short-lived branches (e.g., `feat/add-auth`, `fix/login-error`) are not protected.
