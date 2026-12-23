@@ -69,6 +69,31 @@ def run_step(name, args, cwd, out):
     return {'step': name, 'command': shown, 'exit_code': exit_code, 'log': log}, stdout
 
 
+def run_steps(steps, cwd, out, report, step=run_step):
+    """Run the steps in order and return whether a setup step failed.
+
+    A setup step that fails or times out stops the run, because later steps need
+    its output. A consumer run that fails or times out still lets the other run go.
+    """
+    for name, args, mode in steps:
+        record, stdout = step(name, args, cwd, out)
+        report['steps'].append(record)
+        if mode is not None:
+            try:
+                report['results'][mode] = parse_result(stdout)
+            except ValueError as error:
+                report['problems'].append(f'{name}: {error}')
+        if record['exit_code'] is None:
+            report['problems'].append(f'{name}: did not exit within {STEP_TIMEOUT_SECONDS} s')
+        elif record['exit_code'] != 0:
+            report['problems'].append(f"{name}: exit code {record['exit_code']}")
+        else:
+            continue
+        if mode is None:
+            return True
+    return False
+
+
 def checkout_commit(root):
     try:
         return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root,
@@ -115,22 +140,7 @@ def run():
             ('compile-exe', [dart, 'compile', 'exe', 'consumer.dart', '-o', executable], None),
             ('run-aot', [str(cwd/executable)], 'aot'),
         ]
-        setup_failed = False
-        for name, args, mode in steps:
-            record, stdout = run_step(name, args, cwd, out)
-            report['steps'].append(record)
-            if mode is not None:
-                try:
-                    report['results'][mode] = parse_result(stdout)
-                except ValueError as error:
-                    report['problems'].append(f'{name}: {error}')
-            if record['exit_code'] is None:
-                report['problems'].append(f'{name}: did not exit within {STEP_TIMEOUT_SECONDS} s')
-            elif record['exit_code'] != 0:
-                report['problems'].append(f"{name}: exit code {record['exit_code']}")
-                if mode is None:
-                    setup_failed = True
-                    break
+        setup_failed = run_steps(steps, cwd, out, report)
     if not setup_failed:
         report['problems'].extend(problems(report['results']))
     (out/'aot-smoke.json').write_text(json.dumps(report, indent=2), encoding='utf-8')

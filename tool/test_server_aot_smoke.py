@@ -1,7 +1,7 @@
 import copy
 import json
 import unittest
-from server_aot_smoke import MARKER, parse_result, problems
+from server_aot_smoke import MARKER, STEP_TIMEOUT_SECONDS, parse_result, problems, run_steps
 
 
 def result(mode, checks=None):
@@ -58,6 +58,51 @@ class ParityTests(unittest.TestCase):
         jit['ok'] = False
         self.assertIn('jit: consumer reported ok=False',
                       problems({'jit': jit, 'aot': result('aot')}))
+
+
+class StepTests(unittest.TestCase):
+    STEPS = [
+        ('pub-get', ['dart', 'pub', 'get'], None),
+        ('run-vm', ['dart', 'run', 'consumer.dart'], 'jit'),
+        ('compile-exe', ['dart', 'compile', 'exe', 'consumer.dart'], None),
+        ('run-aot', ['./consumer'], 'aot'),
+    ]
+
+    def run_with(self, exit_codes):
+        """Run the steps with a fake runner; exit_codes maps a step to its code or None."""
+        modes = {name: mode for name, _, mode in self.STEPS}
+        calls = []
+
+        def fake_step(name, args, cwd, out):
+            calls.append(name)
+            mode = modes[name]
+            stdout = f'{MARKER}{json.dumps(result(mode))}\n' if mode else ''
+            return {'step': name, 'exit_code': exit_codes.get(name, 0)}, stdout
+
+        report = {'steps': [], 'results': {}, 'problems': []}
+        setup_failed = run_steps(self.STEPS, None, None, report, step=fake_step)
+        return setup_failed, calls, report
+
+    def test_timed_out_setup_step_stops_before_the_aot_run(self):
+        setup_failed, calls, report = self.run_with({'compile-exe': None})
+        self.assertTrue(setup_failed)
+        self.assertEqual(calls, ['pub-get', 'run-vm', 'compile-exe'])
+        self.assertIn(f'compile-exe: did not exit within {STEP_TIMEOUT_SECONDS} s',
+                      report['problems'])
+
+    def test_failed_setup_step_stops_the_run(self):
+        setup_failed, calls, report = self.run_with({'pub-get': 1})
+        self.assertTrue(setup_failed)
+        self.assertEqual(calls, ['pub-get'])
+        self.assertEqual(report['problems'], ['pub-get: exit code 1'])
+
+    def test_timed_out_consumer_run_still_runs_the_other_runtime(self):
+        setup_failed, calls, report = self.run_with({'run-vm': None})
+        self.assertFalse(setup_failed)
+        self.assertEqual(calls, ['pub-get', 'run-vm', 'compile-exe', 'run-aot'])
+        self.assertEqual(set(report['results']), {'jit', 'aot'})
+        self.assertIn(f'run-vm: did not exit within {STEP_TIMEOUT_SECONDS} s',
+                      report['problems'])
 
 
 if __name__ == '__main__':

@@ -150,14 +150,15 @@ and report identical results:
 
 - typed boolean, string, integer, double and object evaluations;
 - application defaults for missing flags, type mismatches and plain values;
-- 64 concurrent requests that each see only their own transaction context,
-  with no context leaking outside a request, and invocation context taking
-  precedence;
+- 64 concurrent requests that each wait before evaluating and still see only
+  their own transaction context, with no context leaking outside a request,
+  and invocation context taking precedence;
 - provider errors: a typed `ProviderException`, an unexpected error, an
   error result, and a provider's own deadline expiring;
 - clean shutdown: the provider is shut down exactly once, later evaluations
-  return defaults, a provider whose shutdown never completes is bounded by
-  `providerShutdownTimeout`, and `dispose` completes.
+  return defaults, a provider whose shutdown never completes fails with the
+  `GENERAL` error for the configured 200 ms `providerShutdownTimeout`, and
+  `dispose` completes.
 
 The consumer must also exit by itself after shutdown. CI runs this on Linux.
 `build/server-conformance/aot-smoke/aot-smoke.json` records the tested commit,

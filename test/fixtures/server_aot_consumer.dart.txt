@@ -277,10 +277,21 @@ Future<void> checkRequestContextIsolation(OpenFeatureAPI api) async {
 
   final observed = await Future.wait([
     for (var i = 0; i < concurrentRequests; i++)
-      transactions.withContext('request-$i', {
-        'user': 'user-$i',
-        'delayMs': concurrentRequests - i,
-      }, () => client.getStringFlag('request-user', defaultValue: 'anonymous')),
+      transactions.withContext(
+        'request-$i',
+        {'user': 'user-$i', 'delayMs': concurrentRequests - i},
+        () async {
+          // Wait first, so each request reads its context after an async gap
+          // while the others run; later requests resume first.
+          await Future<void>.delayed(
+            Duration(milliseconds: concurrentRequests - i),
+          );
+          return client.getStringFlag(
+            'request-user',
+            defaultValue: 'anonymous',
+          );
+        },
+      ),
   ]);
   final mismatched = [
     for (var i = 0; i < observed.length; i++)
@@ -381,9 +392,12 @@ Future<void> checkShutdown(OpenFeatureAPI api) async {
   }
   watch.stop();
   final bounded = watch.elapsed < const Duration(seconds: 5);
+  // Any failure is not enough: the error must come from the 200 ms deadline.
+  final deadlineHonored =
+      error?['code'] == 'GENERAL' && error?['timeoutMs'] == 200;
   record(
     'bounded-shutdown-of-stuck-provider',
-    bounded && stuck.shutdownCalls == 1 && error != null,
+    bounded && stuck.shutdownCalls == 1 && deadlineHonored,
     {
       'shutdownCalls': stuck.shutdownCalls,
       'error': error,
