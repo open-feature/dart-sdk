@@ -34,6 +34,13 @@ Each package owns its pubspec, changelog, documentation, source, tests, release
 history, and publication path. Server releases retain the `v<version>` tag format.
 Client releases use `openfeature_dart_client_sdk-v<version>`.
 
+## Dart and Flutter versions
+
+Use the latest stable Dart SDK for new services. The server package requires
+Dart `^3.12.2`. The pure Dart client requires `^3.10.0` and uses Flutter's bundled
+Dart SDK in Flutter apps. Check the [version guide](doc/sdk-version-support.md)
+for the Flutter mapping, upgrade planning and runnable examples.
+
 ## Repository layout migration
 
 The server SDK moved from the repository root to

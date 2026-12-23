@@ -52,8 +52,8 @@ This does not establish semantic completeness of the pending mappings.
 
 | Requirement | Remaining work |
 | --- | --- |
-| 2.5.2, 2.5.3 (SHOULD) | Obtain canonical provider receipts for shared contract v3 C12/C11. These call the provider directly; SDK cleanup is insufficient. |
-| 2.8.1 (MUST) | Obtain v3 C13 receipts for controlled provider transitions. Review spontaneous transport transitions with additional provider-owned evidence. |
+| 2.5.2, 2.5.3 (SHOULD) | Obtain canonical provider receipts for C12/C11 on the planned v4 revision. These call the provider directly; SDK cleanup is insufficient. |
+| 2.8.1 (MUST) | Obtain C13 receipts on the planned v4 revision for controlled provider transitions. Review spontaneous transport transitions with additional provider-owned evidence. |
 | 4.3.1 | Accepted Dart language rationale: keep optional no-op `HookAdapter` stages unchanged. No reflection or new beta declaration flag is introduced. |
 
 Other entries retain proposed mappings rather than a semantic-completeness
@@ -69,14 +69,14 @@ The [shared contract process](client-provider-validation.md) records canonical
 IntelliToggle v2 C01-C13 receipts on VM and Chrome at provider
 `1d8949bb0e565aea81eaad88b363d9ef1a268824` against SDK/harness
 `21539eb46b932c234c8daa3d4d080c3e5d703514`. The controlled HTTP fixture is not
-live-service or native-platform acceptance. Datadog is participating, but its
-canonical repository and reviewed final-pair v3 receipt remain required. Maintainers must
+live-service or native-platform acceptance. Datadog reported v2 and v3 results. Follow the
+[C13 decision and rerun instructions](client-provider-validation.md) for v4. Maintainers must
 accept both independent provider results.
 
 The published client SDK is `0.0.1`, with Dart `^3.10.0`.
 IntelliToggle client provider `0.0.1-beta.4` has the same floor and resolves
 published SDK `^0.0.1`. Package archive/publication and minimum compatibility
-are verified; canonical final-pair v3 receipts and runtime/migration acceptance
+are verified; canonical final-pair v4 receipts and runtime/migration acceptance
 remain separate. The server SDK `0.1.0` keeps its `^3.12.2` floor.
 
 Use the same [platform acceptance matrix](client-platform-acceptance.md) for
