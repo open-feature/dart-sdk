@@ -71,9 +71,6 @@ registration order and the compatibility decision for legacy priorities.
 </p>
 <!-- x-hide-in-docs-start -->
 
-Warning: this repository is still an in-progress implementation of the
-`dart-sdk`.
-
 [OpenFeature](https://openfeature.dev) is an open specification that provides a
 vendor-agnostic, community-driven API for feature flagging that works with your
 favorite feature flag management tool.
@@ -116,11 +113,11 @@ versioned and published.
 
 ### Requirements
 
-Dart language version: [3.12.2](https://dart.dev/get-dart/archive)
-
-> [!NOTE]
-> The OpenFeature Dart Server SDK only supports the latest currently maintained
-> Dart language versions.
+Use the [latest stable Dart SDK](https://dart.dev/get-dart/archive) for new
+services. The package requires `^3.12.2`. Keep an existing service on a
+compatible release while you test the upgrade. See the
+[version guide](https://github.com/open-feature/dart-sdk/blob/development/doc/sdk-version-support.md)
+for migration planning.
 
 ### Install
 
@@ -141,41 +138,42 @@ dart pub get
 
 ### Usage
 
+Import `client.dart` to make the `RequiredDefaultEvaluation` extension
+available. Pass the request context on each evaluation.
+
 ```dart
+import 'package:openfeature_dart_server_sdk/client.dart';
+import 'package:openfeature_dart_server_sdk/evaluation_context.dart';
 import 'package:openfeature_dart_server_sdk/feature_provider.dart';
 import 'package:openfeature_dart_server_sdk/open_feature_api.dart';
 
-void main() async {
+Future<void> main() async {
   final api = OpenFeatureAPI();
-
-  await api.setProviderAndWait(
-    InMemoryProvider({
-      'new-feature': true,
-      'welcome-message': 'Hello, OpenFeature!',
-    }),
-  );
-
-  final client = api.getClient('my-app');
-  final newFeatureEnabled = await client.getBooleanFlag(
-    'new-feature',
-    defaultValue: false,
-  );
-
-  final details = await client.getBooleanDetails(
-    'new-feature',
-    defaultValue: false,
-  );
-  print('Reason: ${details.reason}, Variant: ${details.variant}');
-
-  if (newFeatureEnabled) {
-    final welcomeMessage = await client.getStringFlag(
-      'welcome-message',
-      defaultValue: 'Welcome!',
+  try {
+    await api.setProviderAndWait(InMemoryProvider({'new-checkout': true}));
+    final client = api.getClient('checkout');
+    final context = EvaluationContext.immutable(targetingKey: 'user-123');
+    final newCheckout = await client.getBooleanValue(
+      'new-checkout',
+      defaultValue: false,
+      context: context,
     );
-    print(welcomeMessage);
+    final greeting = await client.getStringValue(
+      'missing-greeting',
+      defaultValue: 'Welcome',
+      context: context,
+    );
+    print('new-checkout=$newCheckout greeting=$greeting');
+  } finally {
+    await api.dispose();
   }
 }
 ```
+
+The example prints `new-checkout=true greeting=Welcome`. The provider supplies
+the boolean flag. The missing greeting uses the application's fallback.
+Version 0.1.0 can also log a warning for that intentionally missing flag.
+In a service, dispose the API at application shutdown, after requests finish.
 
 ### API reference
 
@@ -196,7 +194,7 @@ for the complete API documentation.
 | ⚠️ | [Multi-Provider](#multi-provider-experimental) | Compose multiple providers behind one SDK-level provider with a selection strategy. |
 | ✅ | [Eventing](#eventing) | React to state changes in the provider or flag management system. |
 | ✅ | [Shutdown](#shutdown) | Gracefully clean up a provider during application shutdown. |
-| ✅ | [Transaction Context Propagation](#transaction-context-propagation) | Set a specific [evaluation context](https://openfeature.dev/docs/reference/concepts/evaluation-context) for a transaction such as an HTTP request or thread. |
+| ✅ | [Transaction Context Propagation](#transaction-context-propagation) | Scope an [evaluation context](https://openfeature.dev/docs/reference/concepts/evaluation-context) to an asynchronous request. |
 | ✅ | [Extending](#extending) | Extend OpenFeature with custom providers and hooks. |
 
 <sub>Implemented: ✅ | Experimental: ⚠️ | Not implemented yet: ❌</sub>
@@ -205,13 +203,13 @@ for the complete API documentation.
 
 [Providers](https://openfeature.dev/docs/reference/concepts/provider) are an
 abstraction between a flag management system and the OpenFeature SDK. See the
-[available providers](https://openfeature.dev//ecosystem?instant_search%5BrefinementList%5D%5Btype%5D%5B0%5D=Provider&instant_search%5BrefinementList%5D%5BallTechnologies%5D%5B0%5D=Dart)
+[available providers](https://openfeature.dev/ecosystem?instant_search%5BrefinementList%5D%5Btype%5D%5B0%5D=Provider&instant_search%5BrefinementList%5D%5BallTechnologies%5D%5B0%5D=Dart)
 for a complete list. If the provider you need does not
 exist yet, see [Develop a provider](#develop-a-provider).
 
 ```dart
 final api = OpenFeatureAPI();
-await api.setProviderAndWait(MyProvider());
+await api.setProviderAndWait(InMemoryProvider({'new-checkout': true}));
 ```
 
 ### Targeting
@@ -262,20 +260,26 @@ logic to be added at well-defined points of the flag evaluation life-cycle. See
 the [available hooks](https://openfeature.dev/ecosystem/?instant_search%5BrefinementList%5D%5Btype%5D%5B0%5D=Hook&instant_search%5BrefinementList%5D%5Btechnology%5D%5B0%5D=Dart)
 for a complete list.
 
-Once you have added a hook dependency, it can be registered at the global or
-client level.
+Hooks can run globally, on one client, or for one evaluation. For example,
+to audit a single call, import `hooks.dart` alongside the quick start imports
+and use the existing client.
 
 ```dart
-final api = OpenFeatureAPI();
-api.addHooks([MyGlobalHook()]);
-
-final client = api.getClient('my-app');
-client.addHook(MyClientHook());
+final audit = EvaluationHook(
+  metadata: const HookMetadata(name: 'audit'),
+  after: (context, details, hints) {
+    print(context.flagKey);
+  },
+);
+await client.getBooleanValue(
+  'new-checkout',
+  defaultValue: false,
+  options: EvaluationOptions(hooks: [audit]),
+);
 ```
 
-> [!NOTE]
-> Invocation-level hooks are not yet supported. Hooks can currently be
-> registered at the global or client level.
+See the [runnable hook example](example/hook_options_example.dart) for
+invocation hints and cleanup.
 
 Before hooks may return context updates. Any returned attributes are merged into
 the evaluation context before the provider is called.
@@ -340,7 +344,7 @@ final api = OpenFeatureAPI();
 await api.setProviderAndWait(InMemoryProvider({'default-flag': true}));
 
 final cacheProviderId = await api.registerProviderAndWait(
-  CustomCacheProvider(),
+  InMemoryProvider({'cached-flag': true}),
 );
 await api.bindClientToProviderAndWait('cache-domain', cacheProviderId);
 
@@ -407,31 +411,22 @@ api.events.listen((event) {
 });
 ```
 
-Client-scoped handlers are also available. A client only receives events for
-its associated provider.
+Use a typed handler for client-scoped provider events. Keep the same callback
+reference for removal. The client follows its provider binding.
 
 ```dart
-final client = api.getClient('my-app');
-final sub = client.addHandler((event) {
-  print('Client received event: ${event.type}');
-});
-await client.removeHandler(sub);
+final client = api.getClient('checkout');
+void onError(OpenFeatureEvent event) {
+  print(event.errorCode);
+}
+
+client.addEventHandler(OpenFeatureEventType.PROVIDER_ERROR, onError);
+// Remove the handler when the subscriber is finished.
+client.removeEventHandler(OpenFeatureEventType.PROVIDER_ERROR, onError);
 ```
 
-The SDK also exposes a global event bus for SDK-specific flag evaluation events.
-
-```dart
-import 'package:openfeature_dart_server_sdk/event_system.dart';
-
-OpenFeatureEvents.instance.subscribe(
-  (event) {
-    print('Flag evaluated: ${event.data['flagKey']} = ${event.data['result']}');
-  },
-  filter: EventFilter(
-    types: {OpenFeatureEventType.flagEvaluated},
-  ),
-);
-```
+See [typed provider events](doc/events-migration.md) for migration from the
+legacy event APIs. Use a hook for per-evaluation diagnostics.
 
 ### Shutdown
 
@@ -460,36 +455,22 @@ await shutdownManager.shutdown();
 
 ### Transaction Context Propagation
 
-Transaction context is a container for transaction-specific evaluation context,
-such as user id, user agent, or IP. Transaction context can be set where
-request-specific data is available and then automatically applied to flag
-evaluations inside that transaction.
+Keep request data inside `withContext` so concurrent requests do not share
+a user's attributes. Using the API and client from the quick start, evaluate
+within the callback instead of changing global context.
 
 ```dart
-import 'package:openfeature_dart_server_sdk/transaction_context.dart';
-
-final transactionManager = TransactionContextManager();
-
-final context = TransactionContext(
-  transactionId: 'request-123',
-  attributes: {
-    'user': 'user-456',
-    'region': 'us-west-1',
-  },
-);
-transactionManager.pushContext(context);
-
-await client.getBooleanFlag('my-flag', defaultValue: false);
-
-await transactionManager.withContext(
-  'transaction-id',
+await api.transactionContextManager.withContext(
+  'request-123',
   {'user': 'user-123'},
   () async {
-    await client.getBooleanFlag('my-flag', defaultValue: false);
+    final enabled = await client.getBooleanValue(
+      'new-checkout',
+      defaultValue: false,
+    );
+    print(enabled);
   },
 );
-
-transactionManager.popContext();
 ```
 
 ## Extending

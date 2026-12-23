@@ -17,15 +17,17 @@ build and a Wasm release build. Start with Chrome, then add compatible Safari
 and Firefox when the lane is reproducible. Record exact Flutter, Dart, browser,
 SDK and provider versions, the resolved lockfile, and the backend that actually
 ran. Exercise typed evaluation, context reconciliation, lifecycle events and
-shutdown. Close the [C13 contract question](https://github.com/open-feature/dart-sdk/issues/166)
-and capture independent-provider receipts as part of the existing validation.
+shutdown. Apply the [C13 decision](client-provider-validation.md) when v4 is available
+and capture independent provider results separately from Flutter app runs.
 
 ## Server priority: AOT consumer smoke test
 
-Run a small provider-neutral consumer in the Dart VM and as a compiled native
-executable. Reuse the same assertions for typed evaluations and defaults,
-concurrent request-context isolation, provider errors or timeouts, and clean
-shutdown. Start with Linux in CI. Record compiler and runtime versions and
+[PR #229](https://github.com/open-feature/dart-sdk/pull/229) exercises one
+provider-neutral consumer in the Dart VM and as a compiled native executable.
+The [Linux run](https://github.com/open-feature/dart-sdk/actions/runs/51267794871)
+at PR head `92fc22ce` covered 64 concurrent contexts, defaults and bounded
+shutdown. Review this evidence separately from release acceptance.
+Record compiler and runtime versions and
 retain the existing minimum-SDK, compatibility and requirement-indexed
 [server evidence](server-conformance-evidence.md). Compare startup time and
 memory only after semantic parity passes. See
@@ -37,9 +39,8 @@ Keep minimum and stable lanes for both SDK packages. Use the existing beta
 lanes to detect toolchain regressions and use the existing evidence tools to
 record compiler, platform, SDK, provider and harness versions. Report skipped
 targets and classify each run as reference, controlled provider, or live
-consumer evidence. After the C13 decision, give providers an agreed, immutable
-version or tag for the client contract and document how to pair it with the
-published SDK. A new required CI lane needs agreement on scope and a
+consumer evidence. Record the resolved v4 commit with the published SDK version
+when rerunning the contract. A new required CI lane needs agreement on scope and a
 reproducible passing baseline.
 
 [Primary constructors](https://dart.dev/resources/language/evolution#dart-313)
