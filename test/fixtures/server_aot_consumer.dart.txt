@@ -1,0 +1,444 @@
+// Provider-neutral server consumer for the VM and AOT smoke test.
+//
+// tool/server_aot_smoke.py copies this file unchanged into a temporary
+// consumer package, runs it on the Dart VM and as a `dart compile exe`
+// executable, and requires the same results from both. Keep it free of vendor
+// providers, file or network access, and timing-dependent output.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:openfeature_dart_server_sdk/client.dart';
+import 'package:openfeature_dart_server_sdk/evaluation_context.dart';
+import 'package:openfeature_dart_server_sdk/feature_provider.dart';
+import 'package:openfeature_dart_server_sdk/open_feature_api.dart';
+import 'package:openfeature_dart_server_sdk/provider_capabilities.dart';
+
+const resultMarker = 'AOT_SMOKE_RESULT ';
+const concurrentRequests = 64;
+const clientName = 'aot-smoke';
+
+final checks = <Map<String, Object?>>[];
+
+void record(String name, bool pass, Object? observed) {
+  checks.add({'name': name, 'pass': pass, 'observed': observed});
+}
+
+Map<String, Object?> describe<T>(FlagEvaluationDetails<T> details) => {
+  'value': details.value,
+  'reason': details.reason,
+  'errorCode': details.errorCode?.name,
+};
+
+bool same(Object? actual, Object? expected) =>
+    jsonEncode(actual) == jsonEncode(expected);
+
+/// Minimal v0.9 provider: unknown flags resolve to FLAG_NOT_FOUND.
+abstract class SmokeProvider implements Provider {
+  SmokeProvider(this.name);
+
+  final String name;
+
+  @override
+  ProviderMetadata get metadata => ProviderMetadata(name: name);
+
+  Future<FlagEvaluationResult<T>> resolve<T>(
+    String flagKey,
+    T defaultValue,
+    Map<String, dynamic>? context,
+  ) async => FlagEvaluationResult.error(
+    flagKey,
+    defaultValue,
+    ErrorCode.FLAG_NOT_FOUND,
+    'Unknown flag: $flagKey',
+    evaluatorId: name,
+  );
+
+  @override
+  Future<FlagEvaluationResult<bool>> getBooleanFlag(
+    String flagKey,
+    bool defaultValue, {
+    Map<String, dynamic>? context,
+  }) => resolve(flagKey, defaultValue, context);
+
+  @override
+  Future<FlagEvaluationResult<String>> getStringFlag(
+    String flagKey,
+    String defaultValue, {
+    Map<String, dynamic>? context,
+  }) => resolve(flagKey, defaultValue, context);
+
+  @override
+  Future<FlagEvaluationResult<int>> getIntegerFlag(
+    String flagKey,
+    int defaultValue, {
+    Map<String, dynamic>? context,
+  }) => resolve(flagKey, defaultValue, context);
+
+  @override
+  Future<FlagEvaluationResult<double>> getDoubleFlag(
+    String flagKey,
+    double defaultValue, {
+    Map<String, dynamic>? context,
+  }) => resolve(flagKey, defaultValue, context);
+
+  @override
+  Future<FlagEvaluationResult<Map<String, dynamic>>> getObjectFlag(
+    String flagKey,
+    Map<String, dynamic> defaultValue, {
+    Map<String, dynamic>? context,
+  }) => resolve(flagKey, defaultValue, context);
+}
+
+/// Returns the request's `user` after `delayMs`, so concurrent requests
+/// complete in reverse order and their async work interleaves.
+class RequestEchoProvider extends SmokeProvider {
+  RequestEchoProvider() : super('request-echo');
+
+  @override
+  Future<FlagEvaluationResult<T>> resolve<T>(
+    String flagKey,
+    T defaultValue,
+    Map<String, dynamic>? context,
+  ) async {
+    if (flagKey != 'request-user' || defaultValue is! String) {
+      return super.resolve(flagKey, defaultValue, context);
+    }
+    final delay = context?['delayMs'];
+    if (delay is int) {
+      await Future<void>.delayed(Duration(milliseconds: delay));
+    }
+    final user = context?['user'];
+    return FlagEvaluationResult<T>(
+      flagKey: flagKey,
+      value: (user is String ? user : defaultValue) as T,
+      reason: user is String ? 'TARGETING_MATCH' : 'DEFAULT',
+      evaluatedAt: DateTime.now(),
+      evaluatorId: name,
+    );
+  }
+}
+
+/// Fails in the ways a real provider can: typed errors, unexpected errors,
+/// error results, and its own deadline expiring.
+class FailingProvider extends SmokeProvider {
+  FailingProvider() : super('failing');
+
+  @override
+  Future<FlagEvaluationResult<T>> resolve<T>(
+    String flagKey,
+    T defaultValue,
+    Map<String, dynamic>? context,
+  ) async {
+    switch (flagKey) {
+      case 'parse-error':
+        throw const ProviderException(
+          'Malformed flag payload',
+          code: ErrorCode.PARSE_ERROR,
+        );
+      case 'unexpected-error':
+        throw StateError('Provider defect');
+      case 'error-result':
+        return FlagEvaluationResult.error(
+          flagKey,
+          defaultValue,
+          ErrorCode.TARGETING_KEY_MISSING,
+          'A targeting key is required',
+          evaluatorId: name,
+        );
+      case 'provider-timeout':
+        await Completer<void>().future.timeout(
+          const Duration(milliseconds: 50),
+        );
+    }
+    return super.resolve(flagKey, defaultValue, context);
+  }
+}
+
+/// Counts shutdown calls; with [hang] its shutdown never completes.
+class ShutdownProbeProvider extends SmokeProvider implements ProviderShutdown {
+  ShutdownProbeProvider(super.name, {this.hang = false});
+
+  final bool hang;
+  int shutdownCalls = 0;
+
+  @override
+  Future<FlagEvaluationResult<T>> resolve<T>(
+    String flagKey,
+    T defaultValue,
+    Map<String, dynamic>? context,
+  ) async {
+    if (flagKey == 'probe' && defaultValue is bool) {
+      return FlagEvaluationResult<T>(
+        flagKey: flagKey,
+        value: true as T,
+        reason: 'STATIC',
+        evaluatedAt: DateTime.now(),
+        evaluatorId: name,
+      );
+    }
+    return super.resolve(flagKey, defaultValue, context);
+  }
+
+  @override
+  Future<void> shutdownProvider() {
+    shutdownCalls++;
+    return hang ? Completer<void>().future : Future<void>.value();
+  }
+}
+
+Future<void> checkTypedEvaluationsAndDefaults(OpenFeatureAPI api) async {
+  await api.setProviderAndWait(
+    InMemoryProvider({
+      'enabled': true,
+      'greeting': 'hello',
+      'limit': 42,
+      'ratio': 0.25,
+      'settings': {'tier': 'gold', 'seats': 3},
+      // Only ever read as the wrong type. CachedFeatureProvider keys its cache
+      // by flag and context, not type, so a flag already cached as a string
+      // reports GENERAL instead of TYPE_MISMATCH.
+      'label': 'beta',
+    }),
+  );
+  final client = api.getClient(clientName);
+
+  final typed = {
+    'boolean': describe(
+      await client.getBooleanDetails('enabled', defaultValue: false),
+    ),
+    'string': describe(
+      await client.getStringDetails('greeting', defaultValue: 'fallback'),
+    ),
+    'integer': describe(
+      await client.getIntegerDetails('limit', defaultValue: 0),
+    ),
+    'double': describe(
+      await client.getDoubleDetails('ratio', defaultValue: 0.0),
+    ),
+    'object': describe(
+      await client.getObjectDetails('settings', defaultValue: const {}),
+    ),
+  };
+  const expectedValues = {
+    'boolean': true,
+    'string': 'hello',
+    'integer': 42,
+    'double': 0.25,
+    'object': {'tier': 'gold', 'seats': 3},
+  };
+  record(
+    'typed-evaluations',
+    expectedValues.entries.every(
+      (entry) =>
+          same(typed[entry.key]!['value'], entry.value) &&
+          typed[entry.key]!['errorCode'] == null,
+    ),
+    typed,
+  );
+
+  final defaults = {
+    'missing-boolean': describe(
+      await client.getBooleanDetails('does-not-exist', defaultValue: true),
+    ),
+    'missing-string': describe(
+      await client.getStringDetails('does-not-exist', defaultValue: 'fallback'),
+    ),
+    'type-mismatch': describe(
+      await client.getIntegerDetails('label', defaultValue: 7),
+    ),
+  };
+  final plainDefault = await client.getDoubleFlag(
+    'does-not-exist',
+    defaultValue: 1.5,
+  );
+  const expectedDefaults = {
+    'missing-boolean': [true, 'FLAG_NOT_FOUND'],
+    'missing-string': ['fallback', 'FLAG_NOT_FOUND'],
+    'type-mismatch': [7, 'TYPE_MISMATCH'],
+  };
+  record(
+    'defaults',
+    plainDefault == 1.5 &&
+        expectedDefaults.entries.every(
+          (entry) =>
+              defaults[entry.key]!['value'] == entry.value[0] &&
+              defaults[entry.key]!['errorCode'] == entry.value[1] &&
+              defaults[entry.key]!['reason'] == 'ERROR',
+        ),
+    {...defaults, 'plain-value-missing': plainDefault},
+  );
+}
+
+Future<void> checkRequestContextIsolation(OpenFeatureAPI api) async {
+  await api.setProviderAndWait(RequestEchoProvider());
+  final client = api.getClient(clientName);
+  final transactions = api.transactionContextManager;
+
+  final observed = await Future.wait([
+    for (var i = 0; i < concurrentRequests; i++)
+      transactions.withContext(
+        'request-$i',
+        {'user': 'user-$i', 'delayMs': concurrentRequests - i},
+        () async {
+          // Wait first, so each request reads its context after an async gap
+          // while the others run; later requests resume first.
+          await Future<void>.delayed(
+            Duration(milliseconds: concurrentRequests - i),
+          );
+          return client.getStringFlag(
+            'request-user',
+            defaultValue: 'anonymous',
+          );
+        },
+      ),
+  ]);
+  final mismatched = [
+    for (var i = 0; i < observed.length; i++)
+      if (observed[i] != 'user-$i') i,
+  ];
+  final outside = await client.getStringFlag(
+    'request-user',
+    defaultValue: 'anonymous',
+  );
+  record(
+    'request-context-isolation',
+    observed.length == concurrentRequests &&
+        mismatched.isEmpty &&
+        outside == 'anonymous',
+    {
+      'requests': observed.length,
+      'mismatchedRequests': mismatched,
+      'outsideAnyRequest': outside,
+    },
+  );
+
+  final explicit = await transactions.withContext(
+    'request-explicit',
+    {'user': 'from-request'},
+    () => client.getStringFlag(
+      'request-user',
+      defaultValue: 'anonymous',
+      context: EvaluationContext.immutable(
+        attributes: {'user': 'from-invocation'},
+      ),
+    ),
+  );
+  record(
+    'invocation-context-precedence',
+    explicit == 'from-invocation',
+    explicit,
+  );
+}
+
+Future<void> checkProviderErrors(OpenFeatureAPI api) async {
+  await api.setProviderAndWait(FailingProvider());
+  final client = api.getClient(clientName);
+  const expectedCodes = {
+    'parse-error': 'PARSE_ERROR',
+    'unexpected-error': 'GENERAL',
+    'error-result': 'TARGETING_KEY_MISSING',
+    'provider-timeout': 'GENERAL',
+  };
+  final observed = {
+    for (final flagKey in expectedCodes.keys)
+      flagKey: describe(
+        await client.getStringDetails(flagKey, defaultValue: 'safe-default'),
+      ),
+  };
+  record(
+    'provider-errors-and-timeouts',
+    expectedCodes.entries.every(
+      (entry) =>
+          observed[entry.key]!['value'] == 'safe-default' &&
+          observed[entry.key]!['reason'] == 'ERROR' &&
+          observed[entry.key]!['errorCode'] == entry.value,
+    ),
+    observed,
+  );
+}
+
+Future<void> checkShutdown(OpenFeatureAPI api) async {
+  final probe = ShutdownProbeProvider('shutdown-probe');
+  await api.setProviderAndWait(probe);
+  final client = api.getClient(clientName);
+  final before = await client.getBooleanFlag('probe', defaultValue: false);
+  await api.shutdown();
+  final after = describe(
+    await client.getBooleanDetails('probe', defaultValue: false),
+  );
+  record(
+    'clean-shutdown',
+    before && probe.shutdownCalls == 1 && after['value'] == false,
+    {
+      'beforeShutdown': before,
+      'shutdownCalls': probe.shutdownCalls,
+      'afterShutdown': after,
+    },
+  );
+
+  final stuck = ShutdownProbeProvider('stuck-shutdown', hang: true);
+  api.providerShutdownTimeout = const Duration(milliseconds: 200);
+  await api.setProviderAndWait(stuck);
+  final watch = Stopwatch()..start();
+  Map<String, Object?>? error;
+  try {
+    await api.shutdown();
+  } on ProviderException catch (exception) {
+    error = {
+      'code': exception.code.name,
+      'timeoutMs': exception.details?['timeoutMs'],
+    };
+  }
+  watch.stop();
+  final bounded = watch.elapsed < const Duration(seconds: 5);
+  // Any failure is not enough: the error must come from the 200 ms deadline.
+  final deadlineHonored =
+      error?['code'] == 'GENERAL' && error?['timeoutMs'] == 200;
+  record(
+    'bounded-shutdown-of-stuck-provider',
+    bounded && stuck.shutdownCalls == 1 && deadlineHonored,
+    {
+      'shutdownCalls': stuck.shutdownCalls,
+      'error': error,
+      'completedWithin5s': bounded,
+    },
+  );
+}
+
+Future<void> main() async {
+  final api = OpenFeatureAPI();
+  try {
+    await checkTypedEvaluationsAndDefaults(api);
+    await checkRequestContextIsolation(api);
+    await checkProviderErrors(api);
+    await checkShutdown(api);
+  } catch (error, stack) {
+    stderr.writeln('Unexpected failure: $error\n$stack');
+    record('unexpected-exception', false, null);
+  }
+  try {
+    await api.dispose();
+    record('dispose', true, null);
+  } catch (error, stack) {
+    stderr.writeln('Dispose failed: $error\n$stack');
+    record('dispose', false, null);
+  }
+
+  final ok = checks.every((check) => check['pass'] == true);
+  stdout.writeln(
+    resultMarker +
+        jsonEncode({
+          'compilation': const bool.fromEnvironment('dart.vm.product')
+              ? 'aot'
+              : 'jit',
+          'dartVersion': Platform.version,
+          'operatingSystem': Platform.operatingSystem,
+          'ok': ok,
+          'checks': checks,
+        }),
+  );
+  // No exit(): returning lets the runner detect timers or ports that keep a
+  // consumer alive after shutdown.
+  exitCode = ok ? 0 : 1;
+}

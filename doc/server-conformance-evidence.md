@@ -14,6 +14,8 @@ cd ../..
 python3 -m unittest discover -s tool -p test_server_conformance.py
 python3 tool/server_conformance.py
 python3 tool/server_compatibility.py
+python3 -m unittest discover -s tool -p test_server_aot_smoke.py
+python3 tool/server_aot_smoke.py
 ```
 
 `build/server-conformance/report.json` records the actual checkout commit/tree,
@@ -137,6 +139,32 @@ the legacy `getClient(name, domain: ...)`. Creation remains safe after permanent
 disposal; such clients return application defaults. Evaluation details report
 the requested flag key even if the provider uses an internal alias. Those gaps
 are covered by `conformance_completion_test.dart`.
+
+## VM and AOT consumer smoke test
+
+`tool/server_aot_smoke.py` builds one provider-neutral consumer
+(`test/fixtures/server_aot_consumer.dart.txt`) against this checkout. It
+analyzes the consumer, runs it with `dart run`, compiles it with
+`dart compile exe` and runs the executable. Both runs must pass every check
+and report identical results:
+
+- typed boolean, string, integer, double and object evaluations;
+- application defaults for missing flags, type mismatches and plain values;
+- 64 concurrent requests that each wait before evaluating and still see only
+  their own transaction context, with no context leaking outside a request,
+  and invocation context taking precedence;
+- provider errors: a typed `ProviderException`, an unexpected error, an
+  error result, and a provider's own deadline expiring;
+- clean shutdown: the provider is shut down exactly once, later evaluations
+  return defaults, a provider whose shutdown never completes fails with the
+  `GENERAL` error for the configured 200 ms `providerShutdownTimeout`, and
+  `dispose` completes.
+
+The consumer must also exit by itself after shutdown. CI runs this on Linux.
+`build/server-conformance/aot-smoke/aot-smoke.json` records the tested commit,
+the PR head, the Dart version, the platform and both results, with one log per
+step. Startup time and memory are not compared yet; they are meaningful only
+once semantic parity holds.
 
 ## October 7 remaining provider evidence
 
