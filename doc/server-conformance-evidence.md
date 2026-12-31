@@ -140,11 +140,11 @@ are covered by `conformance_completion_test.dart`.
 
 ## October 7 remaining provider evidence
 
-Canonical final-pair S01–S05 receipts must name published server SDK 0.1.0 and
-IntelliToggle server provider 0.0.15. Older 0.0.26/candidate receipts remain
-historical. Brian accepts controlled HTTP for this criterion; three skipped
-live-credential tests do not block it. Attach raw receipt JSON publicly after
-review rather than requiring reviewers to access private GitLab job artifacts.
+The [updated provider evidence](https://github.com/open-feature/dart-sdk/issues/165#issuecomment-6172405174)
+covers S01–S05 with published server SDK 0.1.0 and IntelliToggle server
+provider 0.0.16. It supersedes the earlier 0.0.15 pairing. The controlled
+HTTP runs are ready for maintainer review. Three optional live-credential
+tests were skipped. Keep live service coverage separate from these results.
 
 Server 2.5.2 now maps to the stock InMemoryProvider shutdown/reinitialization
 regression: shutdown restores NOT_READY and reinitialization returns READY.

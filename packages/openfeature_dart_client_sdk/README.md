@@ -4,8 +4,7 @@ This package is the vendor-neutral OpenFeature SDK for Dart client
 applications. It uses the static-context paradigm. It has no Flutter or
 `dart:io` dependency.
 
-This package supports Dart 3.10 or later within Dart 3.x. Provider packages
-can require a higher Dart version; check the chosen provider separately.
+The client requires Dart `^3.10.0`. Check your provider's constraints as well.
 
 Current package version: `0.0.1`. <!-- x-release-please-version -->
 
@@ -19,8 +18,9 @@ Consult the conformance matrix and release notes for accepted support scope.
 
 ## Install
 
-The client SDK requires Dart 3.10 or later within Dart 3.x. Flutter
-applications need a Flutter release that includes a compatible Dart SDK.
+For Flutter, run `flutter --version` to check the bundled Dart version.
+Flutter 3.38 bundles Dart 3.10. See the [version guide](https://github.com/open-feature/dart-sdk/blob/development/doc/sdk-version-support.md)
+for later releases and the distinction between compatibility and runtime testing.
 
 ```yaml
 dependencies:
@@ -35,24 +35,29 @@ Run `dart pub get`, or `flutter pub get` in a Flutter application.
 import 'package:openfeature_dart_client_sdk/openfeature_dart_client_sdk.dart';
 
 Future<void> main() async {
-  final provider = InMemoryProvider({
-    'new-checkout': true,
-    'welcome-message': 'Hello',
-  });
-
-  await OpenFeatureAPI.instance.setProviderAndWait(provider);
-  await OpenFeatureAPI.instance.setEvaluationContextAndWait(
-    EvaluationContext(targetingKey: 'user-123'),
-  );
-
-  final client = OpenFeatureAPI.instance.getClient('checkout');
-  final enabled = client.getBooleanValue('new-checkout', false);
-  final message = client.getStringValue('welcome-message', 'Welcome');
-
-  print('$enabled: $message');
-  await OpenFeatureAPI.instance.shutdown();
+  final api = OpenFeatureAPI.instance;
+  try {
+    await api.setProviderAndWait(InMemoryProvider({'new-checkout': true}));
+    await api.setEvaluationContextAndWait(
+      EvaluationContext(targetingKey: 'user-123'),
+    );
+    final client = api.getClient('checkout');
+    final newCheckout = client.getBooleanValue('new-checkout', false);
+    final greeting = client.getStringValue('missing-greeting', 'Welcome');
+    print('new-checkout=$newCheckout greeting=$greeting');
+  } finally {
+    await api.shutdown();
+  }
 }
 ```
+
+The example prints `new-checkout=true greeting=Welcome`. The provider supplies
+the boolean flag. The missing greeting uses the application's fallback.
+
+In a Flutter app, initialize the provider once and await each user context
+change before evaluating flags synchronously. The example shuts down at the
+end of `main`. In an app, keep the SDK alive until the application owner is
+finished with it.
 
 ## Implement a provider
 

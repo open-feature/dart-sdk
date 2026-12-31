@@ -7,17 +7,21 @@ requests so maintainers can merge the client release without publishing the
 server package. Both SDKs live under `packages/`, so Release Please can scope
 each proposal to the package directory that owns the change.
 
-## First non-beta milestone
+## Current releases
 
-The intended releases are server `0.1.0` and client `0.0.1`. They remain
-independent pre-1.0 packages; a non-beta suffix is not a 1.0 API compatibility
-commitment. The current published baselines are server `0.0.27` and client
-`0.0.1-beta.2`; this preparation does not publish either milestone.
+[Client 0.0.1](https://pub.dev/packages/openfeature_dart_client_sdk/versions/0.0.1)
+and [server 0.1.0](https://pub.dev/packages/openfeature_dart_server_sdk/versions/0.1.0)
+are published. Both are pre-1.0. Keep package publication separate from the
+remaining conformance and platform reviews. See the
+[version guide](sdk-version-support.md) and the
+[historical beta.2 checklist](client-beta2-release-checklist.md).
+
+## Preparing a release
 
 The client configuration disables prerelease generation while retaining the
 suffix-safe `simple` strategy, component-prefixed tag, version file and generic
-pubspec/README updates. Temporary per-package `release-as` values pin the two
-versions; they do not cause a release PR to open when release notes are empty.
+pubspec/README updates. Neither component currently pins `release-as`.
+
 The main squash message must contain a client-visible conventional commit type
 or a `BEGIN_COMMIT_OVERRIDE` / `END_COMMIT_OVERRIDE` block with one conventional
 commit per paragraph. Client `chore` entries are hidden. Release Please opens
@@ -26,7 +30,7 @@ publication approvals.
 
 Before either component release:
 
-1. Integrate the reviewed development candidate, including PR204 and PR205,
+1. Integrate the reviewed development candidate
    with fresh exact-head CI. Preserve the newest main release metadata.
    Preserve any branch shared by preparation and promotion PRs through the
    preparation merge; do not use GitHub's Delete branch action. After integration,
@@ -38,9 +42,9 @@ Before either component release:
 2. Obtain applicable maintainer semantic/migration and provider/platform
    acceptance. Client gates in #117/#166/#167 and server conformance decisions
    in #121/#165 remain separate from passing builds and version changes.
-3. Review the generated component PR's exact target and changelog. Remove ONLY
-   that component's temporary `release-as` override in the same release PR
-   before marking it ready. Keep this removal as the final change immediately
+3. Review the generated component PR's exact target and changelog. If a temporary
+   `release-as` override is present, remove only that component's override in the same
+   release PR before marking it ready. Keep this removal as the final change immediately
    before merge. Release Please normally rebuilds an open release PR when its
    release body changes; reapply and revalidate the removal after a rebuild.
    The required `test (ubuntu-latest, stable)` check runs the repository guard
@@ -54,15 +58,13 @@ Before either component release:
    historical beta changelogs and accurate conformance scope. Make the reviewed
    component PR ready only when its required acceptance is satisfied.
 6. After normal merge, verify the distinct tag, publish workflow, pub.dev archive
-   and consumer receipt. Server tag is `v0.1.0`; client tag is
-   `openfeature_dart_client_sdk-v0.0.1`. Publication is not established by a push
-   or README edit alone.
+   and consumer receipt. The first non-beta client tag was
+   `openfeature_dart_client_sdk-v0.0.1`. The corresponding server tag was
+   `v0.1.0`. Use the version of the component being released.
 
-IntelliToggle's current server provider dependency `^0.0.26` excludes SDK
-`0.1.0`; its owner must release reviewed compatible constraints. The intended
-client provider, demo and downloads must also use verified non-beta runtime
-packages before the public non-beta announcement. Do not use overrides to hide
-an incompatible dependency or replace missing runtime acceptance.
+Resolve each SDK with its provider in a clean consumer without dependency
+overrides. Keep the [client provider checks](client-provider-validation.md)
+and [server provider evidence](server-conformance-evidence.md) separate.
 
 ### Offline promotion preview
 

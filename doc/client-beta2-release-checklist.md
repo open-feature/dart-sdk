@@ -1,9 +1,8 @@
-# Proposed client SDK 0.0.1-beta.2
+# Historical client SDK 0.0.1-beta.2 checklist
 
-The next proposed client release is `openfeature_dart_client_sdk` **0.0.1-beta.2**.
-It would publish the Dart 3.10 floor and merged client corrections so providers
-can validate an immutable pub.dev package. This proposal is not publication or
-stable-conformance approval. Published beta.1 still requires Dart `^3.12.2`.
+This checklist records the beta migration to Dart 3.10. The client has since
+shipped [0.0.1](https://pub.dev/packages/openfeature_dart_client_sdk/versions/0.0.1).
+Use the [current release procedure](client-sdk-release.md) for new releases.
 
 ## Release review
 
