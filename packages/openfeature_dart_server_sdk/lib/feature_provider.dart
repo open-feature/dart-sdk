@@ -316,9 +316,10 @@ abstract class CachedFeatureProvider implements FeatureProvider {
     _state = newState;
   }
 
-  /// Generate cache key
-  String _generateCacheKey(String flagKey, Map<String, dynamic>? context) {
-    final buffer = StringBuffer(flagKey);
+  /// Generate cache key. The key includes the flag type, so a flag read as
+  /// one type never returns a value cached for another type.
+  String _generateCacheKey<T>(String flagKey, Map<String, dynamic>? context) {
+    final buffer = StringBuffer('$T|$flagKey');
     if (context != null) {
       final sortedKeys = context.keys.toList()..sort();
       for (final key in sortedKeys) {
@@ -353,7 +354,7 @@ abstract class CachedFeatureProvider implements FeatureProvider {
       _cache.remove(key);
       return null;
     }
-    return entry as _ProviderCacheEntry<T>?;
+    return entry is _ProviderCacheEntry<T> ? entry : null;
   }
 
   /// Clear cache
@@ -398,7 +399,7 @@ abstract class CachedFeatureProvider implements FeatureProvider {
     bool defaultValue, {
     Map<String, dynamic>? context,
   }) async {
-    final cacheKey = _generateCacheKey(flagKey, context);
+    final cacheKey = _generateCacheKey<bool>(flagKey, context);
     final cachedEntry = _getCacheEntry<bool>(cacheKey);
 
     if (cachedEntry != null) {
@@ -430,7 +431,7 @@ abstract class CachedFeatureProvider implements FeatureProvider {
     String defaultValue, {
     Map<String, dynamic>? context,
   }) async {
-    final cacheKey = _generateCacheKey(flagKey, context);
+    final cacheKey = _generateCacheKey<String>(flagKey, context);
     final cachedEntry = _getCacheEntry<String>(cacheKey);
 
     if (cachedEntry != null) {
@@ -462,7 +463,7 @@ abstract class CachedFeatureProvider implements FeatureProvider {
     int defaultValue, {
     Map<String, dynamic>? context,
   }) async {
-    final cacheKey = _generateCacheKey(flagKey, context);
+    final cacheKey = _generateCacheKey<int>(flagKey, context);
     final cachedEntry = _getCacheEntry<int>(cacheKey);
 
     if (cachedEntry != null) {
@@ -494,7 +495,7 @@ abstract class CachedFeatureProvider implements FeatureProvider {
     double defaultValue, {
     Map<String, dynamic>? context,
   }) async {
-    final cacheKey = _generateCacheKey(flagKey, context);
+    final cacheKey = _generateCacheKey<double>(flagKey, context);
     final cachedEntry = _getCacheEntry<double>(cacheKey);
 
     if (cachedEntry != null) {
@@ -526,7 +527,7 @@ abstract class CachedFeatureProvider implements FeatureProvider {
     Map<String, dynamic> defaultValue, {
     Map<String, dynamic>? context,
   }) async {
-    final cacheKey = _generateCacheKey(flagKey, context);
+    final cacheKey = _generateCacheKey<Map<String, dynamic>>(flagKey, context);
     final cachedEntry = _getCacheEntry<Map<String, dynamic>>(cacheKey);
 
     if (cachedEntry != null) {

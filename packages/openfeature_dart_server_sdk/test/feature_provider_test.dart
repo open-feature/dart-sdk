@@ -213,6 +213,22 @@ void main() {
           expect(result2.reason, equals('ERROR'));
         });
 
+        test('keeps cached values separate for each flag type', () async {
+          final cached = await provider.getStringFlag('string-flag', '');
+          expect(cached.value, equals('test'));
+
+          // Reading the same flag as another type must not use the string
+          // entry: the provider reports TYPE_MISMATCH instead of throwing.
+          final mismatch = await provider.getIntegerFlag('string-flag', 7);
+          expect(mismatch.value, equals(7));
+          expect(mismatch.errorCode, equals(ErrorCode.TYPE_MISMATCH));
+          expect(mismatch.reason, equals('ERROR'));
+
+          final again = await provider.getStringFlag('string-flag', '');
+          expect(again.reason, equals('CACHED'));
+          expect(again.value, equals('test'));
+        });
+
         test('clears cache on shutdown', () async {
           // Cache a value
           await provider.getBooleanFlag('bool-flag', false);
