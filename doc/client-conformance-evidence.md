@@ -74,7 +74,7 @@ live-service or native-platform acceptance. Datadog reported v2 and v3 results. 
 accept both independent provider results.
 
 The published client SDK is `0.0.1`, with Dart `^3.10.0`.
-IntelliToggle client provider `0.0.1-beta.4` has the same floor and resolves
+IntelliToggle client provider `0.0.1` has the same floor and resolves
 published SDK `^0.0.1`. Package archive/publication and minimum compatibility
 are verified; canonical final-pair v4 receipts and runtime/migration acceptance
 remain separate. The server SDK `0.1.0` keeps its `^3.12.2` floor.

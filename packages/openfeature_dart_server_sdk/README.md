@@ -411,11 +411,16 @@ api.events.listen((event) {
 });
 ```
 
-Use a typed handler for client-scoped provider events. Keep the same callback
+For client-scoped events, add this import to the [Usage example](#usage).
+
+```dart
+import 'package:openfeature_dart_server_sdk/open_feature_event.dart';
+```
+
+Inside the `try` block, use the existing client and keep the same callback
 reference for removal. The client follows its provider binding.
 
 ```dart
-final client = api.getClient('checkout');
 void onError(OpenFeatureEvent event) {
   print(event.errorCode);
 }

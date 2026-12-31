@@ -51,7 +51,7 @@ For #167, maintainers must review the shared receipts and complete the
 [client conformance matrix](client-sdk-conformance-matrix.md) before closing the
 remaining acceptance work. Preserve the beta migration history, name the supported
 provider versions, record final canonical receipts against published SDK `0.0.1` and IntelliToggle
-client provider `0.0.1-beta.4`. SDK publication and main promotion are complete;
+client provider `0.0.1`. SDK publication and main promotion are complete;
 remaining semantic/provider/platform acceptance stays open.
 The server's release identity remains independent.
 
@@ -61,11 +61,13 @@ retain raw JSON/logs, and link provider-specific failures to focused issues.
 
 ## Current published-pair rerun
 
-SDK 0.0.1 and IntelliToggle client provider 0.0.1-beta.4 are published and both
-support Dart 3.10+. Historical table receipts above retain their original source
-identities. Brian reported a local final-pair v2 VM/Chrome pass on October 7;
-the canonical release owner must still attach a raw receipt from the planned v4 contract for the published
-pair. Use `tool/client_provider_evidence.py --hosted-sdk-version 0.0.1` when the
+Client SDK `0.0.1` and IntelliToggle client provider `0.0.1` are published.
+Both require Dart 3.10 or later. Brian's October 7 v2 VM and Chrome results
+predate the December 24 provider release. Keep those results under the
+versions tested. The release owner still needs to attach v4 results for the
+published pair on the VM, Chrome JS and Chrome Wasm.
+
+Use `tool/client_provider_evidence.py --hosted-sdk-version 0.0.1` when the
 consumer resolves pub.dev: the collector compares every official archive file
 and rejects extra runtime files. The harness still resolves from its exact
 reviewed checkout. Preserve the dependency graph/lockfile in each receipt.
