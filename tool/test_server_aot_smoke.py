@@ -1,14 +1,28 @@
-import copy
+import contextlib
+import io
 import json
+import re
+import subprocess
+import sys
+import tempfile
 import unittest
-from server_aot_smoke import MARKER, STEP_TIMEOUT_SECONDS, parse_result, problems, run_steps
+from pathlib import Path
+from unittest import mock
+
+import server_aot_smoke
+from server_aot_smoke import (EXPECTED_CHECKS, MARKER, STEP_TIMEOUT_SECONDS, parse_result,
+                              problems, run_steps)
+
+FIXTURE = Path(__file__).resolve().parents[1]/'test/fixtures/server_aot_consumer.dart.txt'
 
 
-def result(mode, checks=None):
-    return {'compilation': mode, 'ok': True, 'checks': copy.deepcopy(checks or [
-        {'name': 'typed-evaluations', 'pass': True, 'observed': {'value': True}},
-        {'name': 'clean-shutdown', 'pass': True, 'observed': {'shutdownCalls': 1}},
-    ])}
+def result(mode):
+    return {'compilation': mode, 'ok': True, 'checks': [
+        {'name': name, 'pass': True, 'observed': {'value': True}} for name in EXPECTED_CHECKS]}
+
+
+def check(run, name):
+    return next(check for check in run['checks'] if check['name'] == name)
 
 
 class ParseResultTests(unittest.TestCase):
@@ -32,22 +46,41 @@ class ParityTests(unittest.TestCase):
         jit, aot = result('jit'), result('aot')
         for run in (jit, aot):
             run['ok'] = False
-            run['checks'][1]['pass'] = False
+            check(run, 'clean-shutdown')['pass'] = False
         self.assertEqual(problems({'jit': jit, 'aot': aot}),
                          ['jit: clean-shutdown failed', 'aot: clean-shutdown failed'])
 
     def test_differing_observations_break_parity(self):
         aot = result('aot')
-        aot['checks'][0]['observed'] = {'value': False}
+        check(aot, 'typed-evaluations')['observed'] = {'value': False}
         self.assertEqual(problems({'jit': result('jit'), 'aot': aot}),
                          ['typed-evaluations: VM and AOT results differ'])
 
     def test_missing_checks_and_runs_are_reported(self):
         aot = result('aot')
-        del aot['checks'][1]
+        aot['checks'].remove(check(aot, 'clean-shutdown'))
         self.assertEqual(problems({'jit': result('jit'), 'aot': aot}),
-                         ['clean-shutdown: missing from the AOT run'])
+                         ['aot: clean-shutdown not reported',
+                          'clean-shutdown: missing from the AOT run'])
         self.assertEqual(problems({'jit': result('jit')}), ['aot: no result'])
+
+    def test_a_check_missing_from_both_runs_is_reported(self):
+        runs = {'jit': result('jit'), 'aot': result('aot')}
+        for run in runs.values():
+            run['checks'].remove(check(run, 'request-context-isolation'))
+        self.assertEqual(problems(runs), ['jit: request-context-isolation not reported',
+                                          'aot: request-context-isolation not reported'])
+
+    def test_a_repeated_check_cannot_hide_a_mismatch(self):
+        jit = result('jit')
+        jit['checks'].insert(0, dict(check(jit, 'typed-evaluations'), observed={'value': False}))
+        self.assertEqual(problems({'jit': jit, 'aot': result('aot')}),
+                         ['jit: typed-evaluations reported 2 times'])
+
+    def test_expected_checks_match_the_fixture(self):
+        recorded = re.findall(r"record\(\s*'([^']+)'", FIXTURE.read_text(encoding='utf-8'))
+        self.assertEqual(tuple(name for name in dict.fromkeys(recorded)
+                               if name != 'unexpected-exception'), EXPECTED_CHECKS)
 
     def test_a_run_must_report_its_own_compilation_mode(self):
         self.assertIn("aot: consumer reported compilation 'jit'",
@@ -103,6 +136,33 @@ class StepTests(unittest.TestCase):
         self.assertEqual(set(report['results']), {'jit', 'aot'})
         self.assertIn(f'run-vm: did not exit within {STEP_TIMEOUT_SECONDS} s',
                       report['problems'])
+
+
+class TimeoutReportTests(unittest.TestCase):
+    def test_timed_out_compile_keeps_its_output_and_still_writes_the_report(self):
+        def fake_run(args, **kwargs):
+            if args[1:] == ['--version']:
+                return subprocess.CompletedProcess(args, 0, stdout='Dart SDK version: test\n')
+            if args[1:3] == ['compile', 'exe']:
+                raise subprocess.TimeoutExpired(args, kwargs['timeout'], output=bytes([226, 130]),
+                                                stderr=b'compiler diagnostic')
+            stdout = f'{MARKER}{json.dumps(result("jit"))}\n' if args[1:2] == ['run'] else ''
+            return subprocess.CompletedProcess(args, 0, stdout=stdout, stderr='')
+
+        with (tempfile.TemporaryDirectory() as directory,
+              mock.patch.object(sys, 'argv', ['server_aot_smoke.py', '--output', directory]),
+              mock.patch.object(server_aot_smoke.shutil, 'which', return_value='dart'),
+              mock.patch.object(server_aot_smoke.subprocess, 'run', side_effect=fake_run),
+              mock.patch.object(server_aot_smoke, 'checkout_commit', return_value=None),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(server_aot_smoke.run(), 1)
+            report = json.loads((Path(directory)/'aot-smoke.json').read_text(encoding='utf-8'))
+            log = (Path(directory)/'aot-smoke-compile-exe.log').read_text(encoding='utf-8')
+        self.assertEqual([step['step'] for step in report['steps']],
+                         ['pub-get', 'analyze', 'run-vm', 'compile-exe'])
+        self.assertEqual(report['problems'],
+                         [f'compile-exe: did not exit within {STEP_TIMEOUT_SECONDS} s'])
+        self.assertIn('--- stdout\n�\n--- stderr\ncompiler diagnostic\nTimed out after', log)
 
 
 if __name__ == '__main__':

@@ -15,6 +15,17 @@ import tempfile
 
 MARKER = 'AOT_SMOKE_RESULT '
 STEP_TIMEOUT_SECONDS = 300
+# The checks the consumer records, in order. Each run must report each one exactly once.
+EXPECTED_CHECKS = (
+    'typed-evaluations',
+    'defaults',
+    'request-context-isolation',
+    'invocation-context-precedence',
+    'provider-errors-and-timeouts',
+    'clean-shutdown',
+    'bounded-shutdown-of-stuck-provider',
+    'dispose',
+)
 
 
 def parse_result(stdout):
@@ -26,7 +37,7 @@ def parse_result(stdout):
 
 
 def problems(results):
-    """Describe why the VM and AOT results are not both passing and identical."""
+    """Describe why the VM and AOT results are not both complete, passing and identical."""
     found = []
     for mode in ('jit', 'aot'):
         result = results.get(mode)
@@ -36,8 +47,15 @@ def problems(results):
         if result.get('compilation') != mode:
             found.append(f"{mode}: consumer reported compilation {result.get('compilation')!r}")
         checks = result.get('checks') or []
+        names = [check.get('name') for check in checks]
         if not checks:
             found.append(f'{mode}: no checks reported')
+        else:
+            found.extend(f'{mode}: {name} not reported'
+                         for name in EXPECTED_CHECKS if name not in names)
+        # A repeated name would let the comparison below see only its last result.
+        found.extend(f'{mode}: {name} reported {names.count(name)} times'
+                     for name in dict.fromkeys(names) if names.count(name) > 1)
         found.extend(f"{mode}: {check.get('name')} failed"
                      for check in checks if check.get('pass') is not True)
         if result.get('ok') is not True and all(check.get('pass') is True for check in checks):
@@ -52,17 +70,33 @@ def problems(results):
     return found
 
 
+def as_text(output):
+    """Return captured output as text that ends with a newline, if there is any.
+
+    Output cut off by a timeout arrives as bytes and can end mid-character, so
+    bytes that are not valid UTF-8 are replaced instead of raising.
+    """
+    if isinstance(output, bytes):
+        output = output.decode('utf-8', errors='replace')
+    if output and not output.endswith('\n'):
+        output += '\n'
+    return output or ''
+
+
 def run_step(name, args, cwd, out):
     """Run one command, keep its log and return the record and its stdout."""
     shown = [Path(args[0]).name, *args[1:]]
     try:
-        result = subprocess.run(args, cwd=cwd, encoding='utf-8', stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, timeout=STEP_TIMEOUT_SECONDS)
-        exit_code, stdout, stderr = result.returncode, result.stdout, result.stderr
+        result = subprocess.run(args, cwd=cwd, encoding='utf-8', errors='replace',
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                timeout=STEP_TIMEOUT_SECONDS)
+        exit_code = result.returncode
+        stdout, stderr = as_text(result.stdout), as_text(result.stderr)
     except subprocess.TimeoutExpired as error:
-        exit_code = None
-        stdout = error.stdout.decode() if isinstance(error.stdout, bytes) else error.stdout or ''
-        stderr = f'Timed out after {STEP_TIMEOUT_SECONDS} s: did the process exit after shutdown?\n'
+        # Keep what the step printed before it was stopped, including its diagnostics.
+        exit_code, stdout = None, as_text(error.stdout)
+        stderr = as_text(error.stderr) + (
+            f'Timed out after {STEP_TIMEOUT_SECONDS} s: did the process exit after shutdown?\n')
     log = f'aot-smoke-{name}.log'
     (out/log).write_text(f'$ {" ".join(shown)}\n--- stdout\n{stdout}--- stderr\n{stderr}',
                          encoding='utf-8')

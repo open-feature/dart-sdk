@@ -145,8 +145,9 @@ are covered by `conformance_completion_test.dart`.
 `tool/server_aot_smoke.py` builds one provider-neutral consumer
 (`test/fixtures/server_aot_consumer.dart.txt`) against this checkout. It
 analyzes the consumer, runs it with `dart run`, compiles it with
-`dart compile exe` and runs the executable. Both runs must pass every check
-and report identical results:
+`dart compile exe` and runs the executable. Each run must report every
+expected check exactly once and pass it, and both runs must report identical
+results:
 
 - typed boolean, string, integer, double and object evaluations;
 - application defaults for missing flags, type mismatches and plain values;
@@ -163,8 +164,9 @@ and report identical results:
 The consumer must also exit by itself after shutdown. CI runs this on Linux.
 `build/server-conformance/aot-smoke/aot-smoke.json` records the tested commit,
 the PR head, the Dart version, the platform and both results, with one log per
-step. Startup time and memory are not compared yet; they are meaningful only
-once semantic parity holds.
+step. A step that times out keeps its partial output and stderr in its log, and
+the report is still written. Startup time and memory are not compared yet; they
+are meaningful only once semantic parity holds.
 
 ## October 7 remaining provider evidence
 
