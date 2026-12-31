@@ -32,6 +32,12 @@ jobs:
         run: python3 tool/server_conformance.py
       - name: Verify published and candidate legacy consumers
         run: python3 tool/server_compatibility.py
+      - name: Test VM/AOT smoke reporter
+        run: python3 -m unittest discover -s tool -p test_server_aot_smoke.py
+      - name: Run consumer smoke test on the Dart VM and as an AOT executable
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tool/server_aot_smoke.py
       - name: Upload evidence and explicit release blockers
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
