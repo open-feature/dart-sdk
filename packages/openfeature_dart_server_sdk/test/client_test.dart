@@ -811,4 +811,29 @@ void main() {
       },
     );
   });
+
+  group('FeatureClient with a caching provider', () {
+    test(
+      'reports TYPE_MISMATCH for a cached flag read as another type',
+      () async {
+        final provider = InMemoryProvider({'string-flag': 'hello'});
+        await provider.initialize();
+        final client = FeatureClient(
+          metadata: ClientMetadata(name: 'cache-type-client'),
+          hookManager: HookManager(),
+          defaultContext: EvaluationContext(attributes: {}),
+          provider: provider,
+        );
+
+        expect(await client.getStringFlag('string-flag'), equals('hello'));
+
+        final details = await client.getIntegerDetails(
+          'string-flag',
+          defaultValue: 7,
+        );
+        expect(details.value, equals(7));
+        expect(details.errorCode, equals(ErrorCode.TYPE_MISMATCH));
+      },
+    );
+  });
 }
