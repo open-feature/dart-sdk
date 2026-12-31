@@ -276,6 +276,34 @@ void main() {
       ]);
     });
 
+    test(
+      'runs error and finally hooks when a provider returns an error',
+      () async {
+        final log = <String>[];
+        await api.setProviderAndWait(_InvalidErrorValueProvider());
+        final client = api.getClient()
+          ..addHooks([_RecordingHook('trace', log)]);
+
+        final info = client.getBooleanDetails('flag', false);
+
+        expect(info.value, isFalse);
+        expect(info.errorCode, ErrorCode.flagNotFound);
+        expect(log, ['trace.before:null', 'trace.error', 'trace.finally']);
+      },
+    );
+
+    test('runs error and finally hooks when a provider throws', () async {
+      final log = <String>[];
+      await api.setProviderAndWait(_ThrowingProvider());
+      final client = api.getClient()..addHooks([_RecordingHook('trace', log)]);
+
+      final info = client.getStringDetails('flag', 'default');
+
+      expect(info.value, 'default');
+      expect(info.errorCode, ErrorCode.general);
+      expect(log, ['trace.before:null', 'trace.error', 'trace.finally']);
+    });
+
     test('structured defaults are immutable within hook context', () async {
       final provider = _HookProvider(const {}, const []);
       final mutationErrors = <Object>[];
@@ -301,6 +329,8 @@ void main() {
       final provider = _TrackingProvider();
       final context = EvaluationContext(targetingKey: 'user-123');
       final source = <String, Object?>{
+        'member': true,
+        'currency': 'USD',
         'cart': <String, Object?>{'items': 2},
       };
       final details = TrackingEventDetails(value: 42, attributes: source);
@@ -308,11 +338,15 @@ void main() {
       await api.setProviderAndWait(provider);
 
       api.getClient().track('checkout', details: details);
+      source['member'] = false;
+      source['currency'] = 'EUR';
       (source['cart']! as Map<String, Object?>)['items'] = 3;
 
       expect(provider.trackingEventName, 'checkout');
       expect(provider.trackingContext, same(context));
       expect(provider.trackingDetails?.attributes, {
+        'member': true,
+        'currency': 'USD',
         'cart': {'items': 2},
       });
     });
