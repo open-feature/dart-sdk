@@ -1378,7 +1378,7 @@
       "id": "4.1.1",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1387,13 +1387,14 @@
           "name_pattern": "hook data isolation and immutable hints"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.1.2",
       "level": "SHOULD",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1402,13 +1403,14 @@
           "name_pattern": "hook data isolation and immutable hints"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.1.3",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1417,7 +1419,8 @@
           "name_pattern": "structured defaults are immutable within hook context"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.1.4.1",
@@ -1433,7 +1436,7 @@
       "id": "4.1.5",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1442,13 +1445,14 @@
           "name_pattern": "hook data isolation and immutable hints"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.2.1",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1457,13 +1461,14 @@
           "name_pattern": "hook data isolation and immutable hints"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.2.2.1",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1472,13 +1477,14 @@
           "name_pattern": "hook data isolation and immutable hints"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.2.2.2",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1487,13 +1493,14 @@
           "name_pattern": "hook metadata fields reject mutation"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.2.2.3",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1502,7 +1509,8 @@
           "name_pattern": "hook metadata fields reject mutation"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.3.1",
@@ -1518,7 +1526,7 @@
       "id": "4.3.2",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1527,7 +1535,8 @@
           "name_pattern": "hook data isolation and immutable hints"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.3.2.1",
@@ -1543,7 +1552,7 @@
       "id": "4.3.3.1",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1552,7 +1561,8 @@
           "name_pattern": "runs API, client, invocation, and provider hooks as a stack"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.3.4",
@@ -1578,7 +1588,7 @@
       "id": "4.3.6",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1587,7 +1597,8 @@
           "name_pattern": "runs API, client, invocation, and provider hooks as a stack"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.3.7",
@@ -1600,6 +1611,14 @@
         {
           "file": "client_sdk_test.dart",
           "name_pattern": "contains before-hook failures and returns the default"
+        },
+        {
+          "file": "client_sdk_test.dart",
+          "name_pattern": "runs error and finally hooks when a provider returns an error"
+        },
+        {
+          "file": "client_sdk_test.dart",
+          "name_pattern": "runs error and finally hooks when a provider throws"
         }
       ],
       "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
@@ -1608,7 +1627,7 @@
       "id": "4.3.8",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1617,13 +1636,14 @@
           "name_pattern": "runs API, client, invocation, and provider hooks as a stack"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.3.9.1",
       "level": "SHOULD",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1632,13 +1652,14 @@
           "name_pattern": "hook data isolation and immutable hints"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.4.1",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1647,13 +1668,14 @@
           "name_pattern": "runs API, client, invocation, and provider hooks as a stack"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.4.2",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1662,13 +1684,14 @@
           "name_pattern": "runs API, client, invocation, and provider hooks as a stack"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.4.3",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1677,13 +1700,14 @@
           "name_pattern": "after error preserves remaining cleanup"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.4.4",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1692,13 +1716,14 @@
           "name_pattern": "after error preserves remaining cleanup"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.4.5",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1711,13 +1736,14 @@
           "name_pattern": "after error preserves remaining cleanup"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.4.6",
       "level": "MUST NOT",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1730,13 +1756,14 @@
           "name_pattern": "after error preserves remaining cleanup"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.4.7",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1745,13 +1772,14 @@
           "name_pattern": "contains before-hook failures and returns the default"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.5.1",
       "level": "MAY",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1760,13 +1788,14 @@
           "name_pattern": "runs API, client, invocation, and provider hooks as a stack"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.5.2",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1775,13 +1804,14 @@
           "name_pattern": "runs API, client, invocation, and provider hooks as a stack"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.5.3",
       "level": "MUST NOT",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1790,13 +1820,14 @@
           "name_pattern": "hook data isolation and immutable hints"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "4.6.1",
       "level": "MUST",
       "section": "04-hooks",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/04-hooks.md",
       "disposition": "evidence",
       "tests": [
@@ -1805,7 +1836,8 @@
           "name_pattern": "hook data isolation and immutable hints"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "5.1.1",
@@ -2118,7 +2150,7 @@
       "id": "6.1.2.1",
       "level": "MUST",
       "section": "06-tracking",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/06-tracking.md",
       "disposition": "evidence",
       "tests": [
@@ -2127,7 +2159,8 @@
           "name_pattern": "uses static context and immutable tracking details"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "6.1.3",
@@ -2150,7 +2183,7 @@
       "id": "6.1.4",
       "level": "MUST",
       "section": "06-tracking",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/06-tracking.md",
       "disposition": "evidence",
       "tests": [
@@ -2159,13 +2192,14 @@
           "name_pattern": "unsupported tracking is a no-op"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "6.2.1",
       "level": "MUST",
       "section": "06-tracking",
-      "review": "pending",
+      "review": "approved",
       "source": "https://github.com/open-feature/spec/blob/d5b0a734d8cb9b42bf89be2a97c627f58208e811/specification/sections/06-tracking.md",
       "disposition": "evidence",
       "tests": [
@@ -2174,7 +2208,8 @@
           "name_pattern": "uses static context and immutable tracking details"
         }
       ],
-      "scope": "Proposed relevant test evidence, not proof that all clauses or external-provider obligations are complete."
+      "scope": "The review covers this test mapping. External provider and platform acceptance remain separate.",
+      "review_source": "https://github.com/open-feature/dart-sdk/issues/167#issuecomment-8249612459"
     },
     {
       "id": "6.2.2",
